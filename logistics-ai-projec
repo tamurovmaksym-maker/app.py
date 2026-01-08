@@ -1,0 +1,82 @@
+import streamlit as st
+import pandas as pd
+
+# --- CONFIGURATION ---
+st.set_page_config(page_title="Smart Freight AI Optimizer", page_icon="🚚")
+
+# --- DATASET ---
+vehicles = [
+    {"Type": "Motorcycle", "Max Weight (kg)": 20, "Rate ($/km)": 0.5},
+    {"Type": "Van", "Max Weight (kg)": 500, "Rate ($/km)": 1.5},
+    {"Type": "Truck", "Max Weight (kg)": 5000, "Rate ($/km)": 5.0}
+]
+
+# --- UI DESIGN ---
+st.title("🚚 Smart Freight AI Optimizer")
+st.markdown("""
+This AI-driven tool optimizes logistics by selecting the most cost-effective vehicle 
+and calculating shipment costs in real-time.
+""")
+
+# Sidebar for User Information (Required by Task Brief)
+st.sidebar.header("User Information")
+user_name = st.sidebar.text_input("Full Name").strip()
+user_email = st.sidebar.text_input("Email Address").lower().strip()
+
+# Main Input Section
+st.header("1. Enter Cargo Details")
+col1, col2 = st.columns(2)
+
+with col1:
+    weight = st.number_input("Cargo Weight (kg)", min_value=1.0, step=1.0)
+    distance = st.number_input("Distance (km)", min_value=1.0, step=1.0)
+
+with col2:
+    cargo_type = st.selectbox("Cargo Type", ["Standard", "Fragile"])
+    urgent = st.checkbox("Urgent Delivery (+20%)")
+
+# Logic: AI Selection
+selected_v = None
+for v in vehicles:
+    if weight <= v["Max Weight (kg)"]:
+        selected_v = v
+        break
+
+# --- CALCULATION ---
+if st.button("Analyze Shipment"):
+    if not user_name or "@" not in user_email:
+        st.error("Please provide a valid Name and Email in the sidebar.")
+    elif not selected_v:
+        st.error("Error: Cargo exceeds maximum fleet capacity (5000kg).")
+    else:
+        # Base math
+        base_cost = selected_v["Rate ($/km)"] * distance
+        
+        # Surcharges
+        multiplier = 1.0
+        if cargo_type == "Fragile": multiplier += 0.1
+        if urgent: multiplier += 0.2
+        
+        total_cost = base_cost * multiplier
+        
+        # --- RESULTS ---
+        st.success("Analysis Complete!")
+        
+        st.header("2. Shipment Report")
+        res_col1, res_col2 = st.columns(2)
+        
+        with res_col1:
+            st.metric("Recommended Vehicle", selected_v["Type"])
+            st.metric("Total Cost", f"${total_cost:.2f}")
+            
+        with res_col2:
+            st.write(f"**Customer:** {user_name.title()}")
+            st.write(f"**Email:** {user_email}")
+            st.write(f"**Route:** {distance} km")
+            st.write(f"**Cargo:** {cargo_type}")
+
+        st.info(f"Summary: The system selected a {selected_v['Type']} because it is the most efficient for a {weight}kg load.")
+
+# --- FLEET DATA ---
+with st.expander("View Our Fleet Database"):
+    st.table(pd.DataFrame(vehicles))
